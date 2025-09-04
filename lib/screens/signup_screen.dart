@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_app/providers/auth_provider.dart';
-import 'package:my_app/screens/login_screen.dart';
-import 'package:my_app/screens/home_screen.dart';
 import 'package:provider/provider.dart';
+import 'login_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -81,7 +80,7 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
               const SizedBox(height: 25),
 
-              // Sign Up Button
+              // Button
               authProvider.loading
                   ? const Center(child: CircularProgressIndicator())
                   : ElevatedButton(
@@ -103,18 +102,16 @@ class _SignupScreenState extends State<SignupScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text("Signup successful")),
                           );
-
-                          // Navigate to HomeScreen directly after signup
                           Navigator.pushReplacement(
                             context,
-                            MaterialPageRoute(
-                              builder: (_) => const HomeScreen(),
-                            ),
+                            MaterialPageRoute(builder: (_) => const LoginScreen()),
                           );
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(authProvider.errorMessage ?? "Signup failed"),
+                              content: Text(
+                                authProvider.errorMessage ?? "Signup failed",
+                              ),
                             ),
                           );
                         }

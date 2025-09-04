@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:my_app/providers/auth_provider.dart';
 import 'package:provider/provider.dart';
+import 'login_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -16,32 +17,25 @@ class HomeScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () {
-              authProvider.logout();
-              Navigator.pushReplacementNamed(context, "/login");
+            onPressed: () async {
+              await authProvider.logout();
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
             },
-          ),
+          )
         ],
       ),
       body: Center(
         child: user == null
-            ? const Text(
-                "No user logged in",
-                style: TextStyle(fontSize: 18),
-              )
+            ? const Text("No user logged in")
             : Column(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    "Welcome, ${user.name}",
-                    style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.bold),
-                  ),
+                  Text("Welcome, ${user.name}", style: const TextStyle(fontSize: 22)),
                   const SizedBox(height: 10),
-                  Text(
-                    "Email: ${user.email}",
-                    style: const TextStyle(fontSize: 16, color: Colors.grey),
-                  ),
+                  Text("Email: ${user.email}", style: const TextStyle(fontSize: 16)),
                 ],
               ),
       ),

@@ -28,18 +28,4 @@ class User {
       "token": token,
     };
   }
-
-  User copyWith({
-    String? id,
-    String? name,
-    String? email,
-    String? token,
-  }) {
-    return User(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      email: email ?? this.email,
-      token: token ?? this.token,
-    );
-  }
 }

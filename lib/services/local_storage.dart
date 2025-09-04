@@ -1,28 +1,37 @@
-import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:my_app/models/user_model.dart';
 
 class LocalStorage {
-  static const String _userKey = "user_data";
+  static const _idKey = 'user_id';
+  static const _nameKey = 'user_name';
+  static const _emailKey = 'user_email';
+  static const _tokenKey = 'user_token';
 
-  /// Save user data to local storage
-  static Future<void> saveUser(User user) async {
+  // Save user
+  static Future<void> saveUser(String id, String name, String email, String token) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_userKey, jsonEncode(user.toJson()));
+    await prefs.setString(_idKey, id);
+    await prefs.setString(_nameKey, name);
+    await prefs.setString(_emailKey, email);
+    await prefs.setString(_tokenKey, token);
   }
 
-  /// Load user data from local storage
-  static Future<User?> getUser() async {
+  // Load user
+  static Future<Map<String, String?>> getUser() async {
     final prefs = await SharedPreferences.getInstance();
-    final userJson = prefs.getString(_userKey);
-
-    if (userJson == null) return null;
-    return User.fromJson(jsonDecode(userJson));
+    return {
+      "id": prefs.getString(_idKey),
+      "name": prefs.getString(_nameKey),
+      "email": prefs.getString(_emailKey),
+      "token": prefs.getString(_tokenKey),
+    };
   }
 
-  /// Remove user data (logout)
+  // Clear user
   static Future<void> clearUser() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_userKey);
+    await prefs.remove(_idKey);
+    await prefs.remove(_nameKey);
+    await prefs.remove(_emailKey);
+    await prefs.remove(_tokenKey);
   }
 }
