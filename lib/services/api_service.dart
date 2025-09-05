@@ -1,60 +1,97 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
-import 'package:my_app/constants/api_endpoints.dart';
-import 'package:my_app/models/user_model.dart';
+import '../constants/api_endpoints.dart';
+import '../models/user_model.dart';
 
 class ApiService {
-  Future<User> register(String name, String email, String password) async {
-    final response = await http.post(
-      Uri.parse(ApiEndpoints.register),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'name': name,
-        'email': email,
-        'password': password,
-      }),
-    );
+  Future<UserModel> register(String name, String email, String password) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse(ApiEndpoints.register),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'name': name,
+              'email': email,
+              'password': password,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
-    final data = jsonDecode(response.body);
+      if (response.body.isEmpty) {
+        throw Exception("Empty response from server.");
+      }
 
-    if (response.statusCode == 200 && data['success'] == true) {
-      return User.fromJson(data['user']); // ✅ parse user
-    } else {
-      // 👇 handle validation error messages from Laravel
+      final data = jsonDecode(response.body);
+
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          data['success'] == true &&
+          data['user'] != null) {
+        return UserModel.fromJson(data['user']);
+      }
+
       if (data['errors'] != null) {
         final errors = data['errors'] as Map<String, dynamic>;
-        final firstError = errors.values.first[0]; // get first error message
-        throw Exception(firstError);
+        throw Exception(errors.values.first[0]);
+      } else if (data['message'] != null) {
+        throw Exception(data['message']);
+      } else {
+        throw Exception("Signup failed. Please try again.");
       }
-      throw Exception(data['message'] ?? 'Signup failed');
+    } on SocketException {
+      throw Exception("No internet connection. Please check your network.");
+    } on TimeoutException {
+      throw Exception("Request timed out. Please try again.");
+    } on FormatException {
+      throw Exception("Invalid response format from server.");
+    } catch (e) {
+      throw Exception("Unexpected error: $e");
     }
   }
 
-  Future<User> login(String email, String password) async {
-    final response = await http.post(
-      Uri.parse(ApiEndpoints.login),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'email': email,
-        'password': password,
-      }),
-    );
+  Future<UserModel> login(String email, String password) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse(ApiEndpoints.login),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'email': email,
+              'password': password,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
-    final data = jsonDecode(response.body);
+      if (response.body.isEmpty) {
+        throw Exception("Empty response from server.");
+      }
 
-    if (response.statusCode == 200 && data['success'] == true) {
-      return User.fromJson(data['user']); // ✅ parse user
-    } else {
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 &&
+          data['success'] == true &&
+          data['user'] != null) {
+        return UserModel.fromJson(data['user']);
+      }
+
       if (data['errors'] != null) {
         final errors = data['errors'] as Map<String, dynamic>;
-        final firstError = errors.values.first[0];
-        throw Exception(firstError);
+        throw Exception(errors.values.first[0]);
+      } else if (data['message'] != null) {
+        throw Exception(data['message']);
+      } else {
+        throw Exception("Login failed. Please check your credentials.");
       }
-      throw Exception(data['message'] ?? 'Login failed');
+    } on SocketException {
+      throw Exception("No internet connection. Please check your network.");
+    } on TimeoutException {
+      throw Exception("Request timed out. Please try again.");
+    } on FormatException {
+      throw Exception("Invalid response format from server.");
+    } catch (e) {
+      throw Exception("Unexpected error: $e");
     }
   }
 }

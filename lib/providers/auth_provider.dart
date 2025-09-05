@@ -1,92 +1,79 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:my_app/constants/api_endpoints.dart';
 import 'package:my_app/models/user_model.dart';
-import 'package:my_app/services/local_storage.dart';
 
 class AuthProvider with ChangeNotifier {
-  User? _user;
-  bool _loading = false;
+  UserModel? _user;
+  bool _isLoading = false;
   String? _errorMessage;
 
-  User? get user => _user;
-  bool get loading => _loading;
+  UserModel? get user => _user;
+  bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  // Register (fake API call for demo)
-  Future<bool> register(String name, String email, String password) async {
-    _loading = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    await Future.delayed(const Duration(seconds: 2)); // simulate network
-
+  Future<void> register(String name, String email, String password) async {
+    _setLoading(true);
     try {
-      _user = User(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: name,
-        email: email,
-        token: "fake_register_token",
+      final response = await http.post(
+        Uri.parse(ApiEndpoints.register),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'name': name, 'email': email, 'password': password}),
       );
 
-      await LocalStorage.saveUser(_user!.id, _user!.name, _user!.email, _user!.token);
+      final data = jsonDecode(response.body);
 
-      _loading = false;
-      notifyListeners();
-      return true;
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _errorMessage = null; // success
+      } else {
+        _errorMessage = data['message'] ?? "Registration failed";
+      }
     } catch (e) {
-      _loading = false;
-      _errorMessage = "Signup failed";
-      notifyListeners();
-      return false;
+      _errorMessage = "Something went wrong: $e";
     }
+    _setLoading(false);
   }
 
-  // Login (fake API call for demo)
-  Future<bool> login(String email, String password) async {
-    _loading = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    await Future.delayed(const Duration(seconds: 2));
-
+  Future<void> login(String email, String password) async {
+    _setLoading(true);
     try {
-      _user = User(
-        id: "1",
-        name: "Demo User",
-        email: email,
-        token: "fake_login_token",
+      final response = await http.post(
+        Uri.parse(ApiEndpoints.login),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email, 'password': password}),
       );
 
-      await LocalStorage.saveUser(_user!.id, _user!.name, _user!.email, _user!.token);
+      final data = jsonDecode(response.body);
 
-      _loading = false;
-      notifyListeners();
-      return true;
+      if (response.statusCode == 200 && data['user'] != null) {
+        _user = UserModel.fromJson(data['user']);
+        _errorMessage = null;
+      } else {
+        // ✅ Proper error handling for email/password
+        if (data['message'] != null) {
+          _errorMessage = data['message'];
+        } else if (response.statusCode == 404) {
+          _errorMessage = "This email is not registered";
+        } else if (response.statusCode == 401) {
+          _errorMessage = "Invalid password";
+        } else {
+          _errorMessage = "Invalid email or password";
+        }
+      }
     } catch (e) {
-      _loading = false;
-      _errorMessage = "Login failed";
-      notifyListeners();
-      return false;
+      _errorMessage = "Something went wrong: $e";
     }
+    _setLoading(false);
   }
 
-  // Load from storage
-  Future<void> loadUserFromStorage() async {
-    final data = await LocalStorage.getUser();
-    if (data["id"] != null && data["token"] != null) {
-      _user = User(
-        id: data["id"]!,
-        name: data["name"] ?? "",
-        email: data["email"] ?? "",
-        token: data["token"]!,
-      );
-      notifyListeners();
-    }
-  }
-
-  // Logout
   Future<void> logout() async {
     _user = null;
-    await LocalStorage.clearUser();
+    notifyListeners();
+  }
+
+  void _setLoading(bool value) {
+    _isLoading = value;
     notifyListeners();
   }
 }

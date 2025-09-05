@@ -1,19 +1,19 @@
-class User {
+class UserModel {
   final String id;
   final String name;
   final String email;
   final String token;
 
-  User({
+  UserModel({
     required this.id,
     required this.name,
     required this.email,
     required this.token,
   });
 
-  factory User.fromJson(Map<String, dynamic> json) {
-    return User(
-      id: json['id']?.toString() ?? '',
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    return UserModel(
+      id: json['id'].toString(),   // sometimes API sends int, so force String
       name: json['name'] ?? '',
       email: json['email'] ?? '',
       token: json['token'] ?? '',
@@ -22,10 +22,10 @@ class User {
 
   Map<String, dynamic> toJson() {
     return {
-      "id": id,
-      "name": name,
-      "email": email,
-      "token": token,
+      'id': id,
+      'name': name,
+      'email': email,
+      'token': token,
     };
   }
 }
